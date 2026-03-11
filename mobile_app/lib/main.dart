@@ -379,7 +379,7 @@ class _LoginScreenState extends State<LoginScreen> {
         style: const TextStyle(color: Colors.white, fontSize: 14),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: TextStyle(
+          labelStyle: const TextStyle(
             color: Colors.white54,
             fontSize: 12,
             letterSpacing: 1.5,
@@ -663,7 +663,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-enum MapLayerType { street, satellite, hybrid, modern }
+enum MapLayerType { street, satellite, modern }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final MapController _mapController = MapController();
@@ -698,8 +698,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final Map<MapLayerType, String> _layerUrls = {
     MapLayerType.street: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     MapLayerType.satellite:
-        'https://server.arcgisonoline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    MapLayerType.hybrid:
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     MapLayerType.modern:
         'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
@@ -1025,7 +1023,42 @@ Start-Sleep -Seconds ${(_customAudioDuration + 1).toInt()};
   // =========== LOCATION TRACKING ===========
   void _startTracking() async {
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) return;
+    if (!serviceEnabled) {
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: const Color(0xFF1A1A2E),
+            title: const Text('Location is Off',
+                style: TextStyle(color: Colors.white)),
+            content: const Text(
+              'Your location is off, should I turn it on?',
+              style: TextStyle(color: Colors.white70),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child:
+                    const Text('Cancel', style: TextStyle(color: Colors.grey)),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  Geolocator.openLocationSettings().then((_) {
+                    Future.delayed(const Duration(seconds: 2), () {
+                      if (mounted) _startTracking();
+                    });
+                  });
+                },
+                child: const Text('Yes',
+                    style: TextStyle(color: Color(0xFF00F3FF))),
+              ),
+            ],
+          ),
+        );
+      }
+      return;
+    }
 
     LocationPermission permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
@@ -1079,8 +1112,9 @@ Start-Sleep -Seconds ${(_customAudioDuration + 1).toInt()};
   }
 
   void _checkProximity() {
-    if (_userLocation == null || _targetLocation == null || !_isConfirmed)
+    if (_userLocation == null || _targetLocation == null || !_isConfirmed) {
       return;
+    }
 
     double distance = Geolocator.distanceBetween(
       _userLocation!.latitude,
@@ -1129,7 +1163,7 @@ Start-Sleep -Seconds ${(_customAudioDuration + 1).toInt()};
             mapController: _mapController,
             options: MapOptions(
               initialCenter:
-                  LatLng(22.6916, 72.8634), // Center on Nadiad initially
+                  const LatLng(22.6916, 72.8634), // Center on Nadiad initially
               initialZoom: 14,
               maxZoom: 20,
               minZoom: 3,
@@ -1151,13 +1185,6 @@ Start-Sleep -Seconds ${(_customAudioDuration + 1).toInt()};
                 userAgentPackageName: 'com.example.geo_alarm',
                 maxZoom: 20,
               ),
-              if (_activeLayer == MapLayerType.hybrid)
-                TileLayer(
-                  urlTemplate:
-                      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-                  userAgentPackageName: 'com.example.geo_alarm',
-                  maxZoom: 20,
-                ),
               if (_targetLocation != null)
                 PulsingRadiusOverlay(
                   center: _targetLocation!,
@@ -1235,7 +1262,7 @@ Start-Sleep -Seconds ${(_customAudioDuration + 1).toInt()};
       children: [
         Container(
           padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
               boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 4)]),
